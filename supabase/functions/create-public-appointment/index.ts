@@ -192,6 +192,8 @@ Deno.serve(async (req) => {
       existingPatient = concurrentPatient;
       patientId = concurrentPatient.id;
     } else {
+      // Al paciente no se le muestra el detalle; queda en los logs de la función.
+      console.error('No se pudo registrar el paciente:', createPatientError);
       return jsonResponse({ error: 'No se pudo registrar el paciente.' }, 500);
     }
   } else {
