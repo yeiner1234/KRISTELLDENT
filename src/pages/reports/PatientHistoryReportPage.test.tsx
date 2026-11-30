@@ -83,21 +83,46 @@ describe('PatientHistoryReportPage', () => {
     ]);
   });
 
-  it('sin paciente elegido pide buscar uno; la búsqueda acota el selector', async () => {
+  it('sin paciente elegido pide buscar uno; los resultados aparecen debajo de la búsqueda', async () => {
     renderPage();
 
     expect(screen.getByText(/Busca por DNI, nombre o N.º de historia/)).toBeInTheDocument();
+    // Sin escribir no hay lista.
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Buscar paciente'), 'HC-00245');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar paciente' }), 'HC-00245');
 
-    const options = within(screen.getByLabelText(/^Paciente/)).getAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual(['Elige un paciente', 'Guevara Núñez, Sofía · 46831572']);
+    const results = within(screen.getByRole('listbox', { name: 'Resultados de la búsqueda' })).getAllByRole('option');
+    expect(results).toHaveLength(1);
+    expect(results[0]).toHaveTextContent('Guevara Núñez, Sofía');
+    expect(results[0]).toHaveTextContent('DNI 46831572');
+    expect(results[0]).toHaveTextContent('HC-00245');
+  });
+
+  it('sin coincidencias lo dice debajo de la búsqueda', async () => {
+    renderPage();
+
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar paciente' }), '99999999');
+
+    expect(screen.getByText('Ningún paciente coincide con «99999999».')).toBeInTheDocument();
+  });
+
+  it('con el teclado: flechas para moverse y Enter para elegir', async () => {
+    renderPage();
+
+    const box = screen.getByRole('combobox', { name: 'Buscar paciente' });
+    await userEvent.type(box, 'Sofía{ArrowDown}{Enter}');
+
+    expect(await screen.findByRole('heading', { name: 'Historia de paciente' })).toBeInTheDocument();
+    expect(getPatientHistory).toHaveBeenCalledWith('pt1');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('al elegir el paciente muestra sus datos, tratamientos e historial', async () => {
     renderPage();
 
-    await userEvent.selectOptions(screen.getByLabelText(/^Paciente/), 'pt1');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar paciente' }), '4683');
+    await userEvent.click(screen.getByRole('option', { name: /Guevara Núñez, Sofía/ }));
 
     expect(await screen.findByRole('heading', { name: 'Historia de paciente' })).toBeInTheDocument();
     expect(getPatientHistory).toHaveBeenCalledWith('pt1');

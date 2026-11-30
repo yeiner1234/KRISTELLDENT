@@ -2,9 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileUser } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
-import Input from '../../components/common/Input';
-import Select from '../../components/common/Select';
 import Spinner from '../../components/common/Spinner';
+import PatientSearchBox from '../../components/reports/PatientSearchBox';
 import {
   DotLabel,
   EmptyRow,
@@ -37,15 +36,11 @@ import {
   findNextAppointment,
   formatHistoryNumber,
   historyDocumentCode,
-  matchesPatientSearch,
   patientSinceLabel,
   sortHistoryDesc,
   summarizeHistory,
 } from '../../utils/reports/patientHistory';
 import { formatDayMonthYear, formatDmy } from '../../utils/reports/period';
-
-// Cuántos pacientes muestra el selector a la vez (se afina escribiendo).
-const PATIENT_OPTIONS_LIMIT = 60;
 
 function doctorLabel(name: string | null): string {
   return name ? `Dra. ${name}` : '—';
@@ -63,7 +58,6 @@ function PatientHistoryReportPage() {
   const [generatedAt] = useState(() => formatGeneratedAt(new Date()));
   const [searchParams, setSearchParams] = useSearchParams();
   const patientId = searchParams.get('paciente') ?? '';
-  const [query, setQuery] = useState('');
 
   const { patients, isLoading: isLoadingPatients, error: patientsError } = useAllPatients();
   const { branches } = useBranches();
@@ -75,19 +69,7 @@ function PatientHistoryReportPage() {
     'No se pudo cargar la historia del paciente.',
   );
 
-  const matches = useMemo(
-    () =>
-      patients
-        .filter((patient) => matchesPatientSearch(patient, query))
-        .sort((a, b) => formatPatientName(a.firstName, a.lastName).localeCompare(formatPatientName(b.firstName, b.lastName), 'es')),
-    [patients, query],
-  );
   const patient = patients.find((item) => item.id === patientId);
-  // El paciente elegido siempre aparece en el selector, aunque no coincida con la búsqueda.
-  const options = [
-    ...(patient && !matches.slice(0, PATIENT_OPTIONS_LIMIT).includes(patient) ? [patient] : []),
-    ...matches.slice(0, PATIENT_OPTIONS_LIMIT),
-  ];
 
   const selectPatient = (id: string) => {
     const next = new URLSearchParams(searchParams);
@@ -110,28 +92,8 @@ function PatientHistoryReportPage() {
 
   const toolbar = (
     <ReportToolbar>
-      <div className="col-span-2 sm:min-w-[260px]">
-        <Input
-          label="Buscar paciente"
-          variant="admin"
-          placeholder="DNI, nombre o N.º de historia"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="col-span-2 sm:min-w-[280px]">
-        <Select
-          label={`Paciente (${matches.length})`}
-          value={patientId}
-          onChange={(event) => selectPatient(event.target.value)}
-          options={[
-            { value: '', label: matches.length === 0 ? 'Sin coincidencias' : 'Elige un paciente' },
-            ...options.map((item) => ({
-              value: item.id,
-              label: `${formatPatientName(item.firstName, item.lastName)} · ${item.dni}`,
-            })),
-          ]}
-        />
+      <div className="col-span-2 sm:min-w-[340px]">
+        <PatientSearchBox patients={patients} onSelect={selectPatient} />
       </div>
       {patient && <PrintButton fileName={historyDocumentCode(patient.historyNumber, today)} />}
     </ReportToolbar>
