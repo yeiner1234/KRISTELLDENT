@@ -1,17 +1,3 @@
--- =============================================================================
--- Correo de contacto de cada cita.
---
--- Los correos de una cita (confirmación al reservar, aviso de reprogramación
--- o cancelación y recordatorio) van al correo que se escribió al reservarla,
--- no al registrado del DNI: si alguien reserva con un DNI que ya tenía otro
--- correo, es quien reserva el que debe recibirlos.
---
--- La llena create-public-appointment al crear la cita. Las citas anteriores
--- quedan en null y siguen usando el correo registrado del paciente
--- (notificationRecipient en appointment-emails).
---
--- Se puede correr dos veces sin error.
--- =============================================================================
 
 alter table public.appointments
   add column if not exists contact_email text;
