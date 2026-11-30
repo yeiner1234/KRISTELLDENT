@@ -19,9 +19,12 @@ const zoomButtonClasses =
   'flex h-11 w-11 items-center justify-center rounded-[10px] border border-adm-line-control bg-white text-adm-ink-700 transition-colors hover:border-adm-accent-line hover:bg-adm-surface-sel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adm-accent-ring';
 
 // Filtros (no se imprimen): de a dos por fila en celular, en una fila desde sm.
+// En celular, dos columnas que nunca se desbordan: minmax(0, 1fr) y min-w-0
+// dejan encoger el campo de fecha, que en Android trae un ancho mínimo propio.
+// Si un filtro queda solo en su fila (antes de los botones), ocupa la fila.
 export function ReportToolbar({ children }: { children: ReactNode }) {
   return (
-    <div className="report-toolbar grid grid-cols-2 items-end gap-x-2.5 gap-y-2.5 rounded-[14px] border border-adm-line-card bg-white p-3 [&_label]:text-[12.5px] sm:flex sm:flex-wrap sm:gap-3 sm:p-4 sm:[&>*]:w-auto sm:[&_label]:text-sm">
+    <div className="report-toolbar grid grid-cols-[repeat(2,minmax(0,1fr))] items-end gap-x-2.5 gap-y-3 rounded-[14px] border border-adm-line-card bg-white p-3 max-sm:[&_input]:w-full max-sm:[&_input]:min-w-0 max-sm:[&_select]:w-full max-sm:[&_select]:min-w-0 [&_label]:text-[12.5px] [&>:nth-last-child(2):nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:gap-3 sm:p-4 sm:[&>*]:w-auto sm:[&_label]:text-sm">
       {children}
     </div>
   );
